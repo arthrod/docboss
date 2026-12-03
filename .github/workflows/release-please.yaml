@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   release-please:
-    runs-on: ubuntu-latest
+    runs-on: "${{ vars.RELEASE_RUNNER || 'ubuntu-latest' }}"
     outputs:
       release_created: ${{ steps.rp.outputs.release_created }}
       prs_created: ${{ steps.rp.outputs.prs_created }}
@@ -32,7 +32,7 @@ jobs:
   sync-lockfile:
     needs: release-please
     if: needs.release-please.outputs.prs_created == 'true'
-    runs-on: ubuntu-latest
+    runs-on: "${{ vars.RELEASE_RUNNER || 'ubuntu-latest' }}"
     permissions:
       contents: write
     steps:
@@ -64,7 +64,7 @@ jobs:
     strategy:
       matrix:
         platform:
-          - runner: ubuntu-latest
+          - runner: "${{ vars.RELEASE_RUNNER || 'ubuntu-latest' }}"
             target: x86_64
           - runner: macos-latest
             target: aarch64
@@ -89,7 +89,7 @@ jobs:
   pypi-sdist:
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: "${{ vars.RELEASE_RUNNER || 'ubuntu-latest' }}"
     permissions:
       contents: read
     steps:
@@ -134,7 +134,7 @@ jobs:
   publish-crates:
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: "${{ vars.RELEASE_RUNNER || 'ubuntu-latest' }}"
     permissions:
       contents: read
     steps:
