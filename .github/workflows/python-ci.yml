@@ -12,6 +12,7 @@ on:
       - "pyproject.toml"
       - ".github/workflows/python-ci.yml"
   pull_request:
+    types: [opened, synchronize, reopened, closed]
     paths:
       - "crates/**"
       - "python/**"
@@ -25,8 +26,14 @@ on:
 env:
   CARGO_TERM_COLOR: always
 
+concurrency:
+  # PR runs share a per-PR group; the 'closed' event (merge) joins it and cancels in-flight checks.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   pytest:
+    if: github.event.action != 'closed'
     name: pytest (${{ matrix.runner }})
     runs-on: ${{ matrix.runner }}
     strategy:
@@ -45,6 +52,7 @@ jobs:
         run: pytest -q
 
   build:
+    if: github.event.action != 'closed'
     name: wheel (${{ matrix.platform.runner }})
     runs-on: ${{ matrix.platform.runner }}
     strategy:

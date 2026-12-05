@@ -4,12 +4,19 @@ on:
   push:
     branches: [main, master]
   pull_request:
+    types: [opened, synchronize, reopened, closed]
 
 env:
   CARGO_TERM_COLOR: always
 
+concurrency:
+  # PR runs share a per-PR group; the 'closed' event (merge) joins it and cancels in-flight checks.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   fmt:
+    if: github.event.action != 'closed'
     name: rustfmt
     runs-on: self-hosted
     steps:
@@ -21,6 +28,7 @@ jobs:
       - run: cargo fmt --all -- --check
 
   clippy:
+    if: github.event.action != 'closed'
     name: clippy
     runs-on: self-hosted
     steps:
@@ -32,6 +40,7 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
 
   test:
+    if: github.event.action != 'closed'
     name: test
     runs-on: self-hosted
     steps:
@@ -41,6 +50,7 @@ jobs:
       - run: cargo test --workspace
 
   doc:
+    if: github.event.action != 'closed'
     name: doc
     runs-on: self-hosted
     env:
@@ -55,6 +65,7 @@ jobs:
   # tree (see ledger/Ledger/Gate.lean). The index, the vectors and the book
   # chapter are regenerated so a stale committed copy fails the job.
   ledger:
+    if: github.event.action != 'closed'
     name: ledger gate
     runs-on: self-hosted
     steps:
